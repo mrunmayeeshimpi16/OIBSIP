@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            padding: 20px;
+        }
+
+        .calculator {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 25px;
+            padding: 30px;
+            width: 380px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .calculator h1 {
+            color: #fff;
+            text-align: center;
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            background: linear-gradient(90deg, #f7971e, #ffd200);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .display {
+            width: 100%;
+            min-height: 80px;
+            background: rgba(0, 0, 0, 0.2);
+            color: #fff;
+            text-align: right;
+            padding: 15px 20px;
+            font-size: 3rem;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            overflow: hidden;
+            word-wrap: break-word;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            transition: font-size 0.3s ease;
+            font-family: 'Courier New', monospace;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            min-height: 80px;
+            line-height: 1.4;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        button {
+            font-family: 'Segoe UI', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 700;
+            padding: 18px 10px;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        button:hover {
+            background: rgba(255, 255, 255, 0.18);
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        button.operator {
+            background: rgba(255, 165, 0, 0.15);
+            color: #ffa500;
+        }
+
+        button.operator:hover {
+            background: rgba(255, 165, 0, 0.3);
+        }
+
+        button.function {
+            background: rgba(255, 0, 0, 0.12);
+            color: #ff6b6b;
+        }
+
+        button.function:hover {
+            background: rgba(255, 0, 0, 0.25);
+        }
+
+        button.equals {
+            background: rgba(0, 255, 100, 0.12);
+            color: #00ff88;
+        }
+
+        button.equals:hover {
+            background: rgba(0, 255, 100, 0.25);
+        }
+
+        button.scientific {
+            background: rgba(100, 200, 255, 0.08);
+            color: #64c8ff;
+            font-size: 1.2rem;
+        }
+
+        button.scientific:hover {
+            background: rgba(100, 200, 255, 0.18);
+        }
+
+        @media (max-width: 420px) {
+            .calculator {
+                width: 100%;
+                padding: 20px;
+            }
+            button {
+                font-size: 1.1rem;
+                padding: 14px 8px;
+            }
+            .display {
+                font-size: 2.5rem;
+                min-height: 70px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator">
+        <h1>Calculator</h1>
+        <div class="display" id="display">0</div>
+        <div class="buttons">
+            <button class="function" onclick="clearAll()">AC</button>
+            <button class="function" onclick="deleteLast()">DEL</button>
+            <button class="function" onclick="appendOperator('%')">%</button>
+            <button class="operator" onclick="appendOperator('÷')">÷</button>
+
+            <button onclick="appendNumber('7')">7</button>
+            <button onclick="appendNumber('8')">8</button>
+            <button onclick="appendNumber('9')">9</button>
+            <button class="operator" onclick="appendOperator('×')">×</button>
+
+            <button onclick="appendNumber('4')">4</button>
+            <button onclick="appendNumber('5')">5</button>
+            <button onclick="appendNumber('6')">6</button>
+            <button class="operator" onclick="appendOperator('−')">−</button>
+
+            <button onclick="appendNumber('1')">1</button>
+            <button onclick="appendNumber('2')">2</button>
+            <button onclick="appendNumber('3')">3</button>
+            <button class="operator" onclick="appendOperator('+')">+</button>
+
+            <button onclick="appendNumber('0')">0</button>
+            <button onclick="appendDecimal()">.</button>
+            <button class="equals" onclick="calculate()">=</button>
+
+            <button class="scientific" onclick="square()">x²</button>
+            <button class="scientific" onclick="squareRoot()">√</button>
+            <button class="scientific" onclick="toggleSign()">±</button>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // FULL EXPRESSION CALCULATOR - EVERYTHING VISIBLE
+        // ============================================================
+
+        let fullExpression = '';
+        let displayText = '0';
+        let currentNumber = '';
+        let resultShown = false;
+
+        function updateDisplay() {
+            const display = document.getElementById('display');
+            let text = displayText;
+
+            if (text.length > 16 && !isNaN(parseFloat(text))) {
+                text = parseFloat(text).toExponential(6);
+            }
+
+            display.textContent = text;
+
+            const len = text.length;
+            if (len > 20) display.style.fontSize = '1rem';
+            else if (len > 16) display.style.fontSize = '1.2rem';
+            else if (len > 12) display.style.fontSize = '1.6rem';
+            else if (len > 8) display.style.fontSize = '2.2rem';
+            else if (len > 5) display.style.fontSize = '2.8rem';
+            else display.style.fontSize = '3rem';
+        }
+
+        function appendNumber(num) {
+            if (resultShown) {
+                clearAll();
+                resultShown = false;
+            }
+
+            currentNumber += num;
+            fullExpression += num;
+            displayText = fullExpression;
+            updateDisplay();
+        }
+
+        function appendDecimal() {
+            if (resultShown) {
+                clearAll();
+                resultShown = false;
+            }
+
+            if (!currentNumber.includes('.')) {
+                currentNumber += '.';
+                fullExpression += '.';
+                displayText = fullExpression;
+                updateDisplay();
+            }
+        }
+
+        function appendOperator(op) {
+            if (resultShown) {
+                resultShown = false;
+            }
+
+            if (fullExpression === '' || fullExpression === '0') {
+                return;
+            }
+
+            let lastChar = fullExpression.slice(-1);
+            if (['+', '−', '×', '÷', '%'].includes(lastChar)) {
+                fullExpression = fullExpression.slice(0, -1);
+                currentNumber = '';
+            }
+
+            let opSymbol = op;
+            if (op === '×') opSymbol = '×';
+            else if (op === '÷') opSymbol = '÷';
+            else if (op === '−') opSymbol = '−';
+            else if (op === '+') opSymbol = '+';
+            else if (op === '%') opSymbol = '%';
+
+            fullExpression += ' ' + opSymbol + ' ';
+            currentNumber = '';
+            displayText = fullExpression;
+            updateDisplay();
+        }
+
+        function calculate() {
+            if (fullExpression === '' || fullExpression === '0') {
+                return;
+            }
+
+            try {
+                let calcExpression = fullExpression;
+                calcExpression = calcExpression.replace(/×/g, '*');
+                calcExpression = calcExpression.replace(/÷/g, '/');
+                calcExpression = calcExpression.replace(/−/g, '-');
+
+                let result = new Function('return (' + calcExpression + ')')();
+
+                if (result === Infinity || result === -Infinity || isNaN(result)) {
+                    alert('Error in calculation!');
+                    clearAll();
+                    return;
+                }
+
+                displayText = fullExpression + ' = ' + result;
+                fullExpression = result.toString();
+                currentNumber = fullExpression;
+                resultShown = true;
+                updateDisplay();
+            } catch (e) {
+                alert('Error in calculation! Please check your input.');
+                clearAll();
+            }
+        }
+
+        function clearAll() {
+            fullExpression = '';
+            displayText = '0';
+            currentNumber = '';
+            resultShown = false;
+            updateDisplay();
+        }
+
+        function deleteLast() {
+            if (resultShown) {
+                clearAll();
+                return;
+            }
+
+            if (fullExpression.length > 0) {
+                let lastChar = fullExpression.slice(-1);
+
+                if (lastChar === ' ') {
+                    fullExpression = fullExpression.slice(0, -3);
+                    currentNumber = '';
+                } else {
+                    fullExpression = fullExpression.slice(0, -1);
+                    currentNumber = currentNumber.slice(0, -1);
+                }
+
+                if (fullExpression === '') {
+                    displayText = '0';
+                } else {
+                    displayText = fullExpression;
+                }
+                updateDisplay();
+            }
+        }
+
+        function square() {
+            if (currentNumber === '' || currentNumber === '0') return;
+            const num = parseFloat(currentNumber);
+            const result = num * num;
+            fullExpression = num + '² = ' + result;
+            displayText = fullExpression;
+            resultShown = true;
+            currentNumber = result.toString();
+            updateDisplay();
+        }
+
+        function squareRoot() {
+            if (currentNumber === '' || currentNumber === '0') return;
+            const num = parseFloat(currentNumber);
+            if (num < 0) {
+                alert('Cannot calculate square root of negative number!');
+                return;
+            }
+            const result = Math.sqrt(num);
+            fullExpression = '√' + num + ' = ' + result;
+            displayText = fullExpression;
+            resultShown = true;
+            currentNumber = result.toString();
+            updateDisplay();
+        }
+
+        function toggleSign() {
+            if (currentNumber === '' || currentNumber === '0') return;
+            if (currentNumber.startsWith('-')) {
+                currentNumber = currentNumber.slice(1);
+            } else {
+                currentNumber = '-' + currentNumber;
+            }
+
+            let parts = fullExpression.split(' ');
+            if (parts.length > 0) {
+                let lastPart = parts[parts.length - 1];
+                if (lastPart.startsWith('-')) {
+                    parts[parts.length - 1] = lastPart.slice(1);
+                } else {
+                    parts[parts.length - 1] = '-' + lastPart;
+                }
+                fullExpression = parts.join(' ');
+                displayText = fullExpression;
+                updateDisplay();
+            }
+        }
+
+        // Keyboard support
+        document.addEventListener('keydown', function(e) {
+            if (e.key >= '0' && e.key <= '9') appendNumber(e.key);
+            else if (e.key === '.') appendDecimal();
+            else if (e.key === '+') appendOperator('+');
+            else if (e.key === '-') appendOperator('−');
+            else if (e.key === '*') appendOperator('×');
+            else if (e.key === '/') { e.preventDefault();
+                appendOperator('÷'); } else if (e.key === 'Enter' || e.key === '=') { e.preventDefault();
+                calculate(); } else if (e.key === 'Backspace') deleteLast();
+            else if (e.key === 'Escape') clearAll();
+        });
+
+        updateDisplay();
+    </script>
+
+</body>
+</html>
